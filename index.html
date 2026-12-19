@@ -311,7 +311,7 @@ function overflow(){
   $('pmsg').textContent='';$('pchk').disabled=false;$('pno').style.display='';
   if(kind==='crypt'){
     pz=pickPuzzle(lv);tries=3;tq=null;
-    $('pintro').innerHTML='Solve this level <b>'+lv+'</b> puzzle to pop the 5 top balls and keep playing.';
+    $('pintro').innerHTML='Solve this level <b>'+lv+'</b> puzzle to pop the 5 smallest balls and keep playing.';
     const w=Math.max(...pz.a.map(x=>x.length),pz.r.length);
     $('pz').innerHTML=pz.a.map((x,i)=>'<div>'+(i===pz.a.length-1?'+':'&nbsp;')+'&nbsp;'.repeat(w-x.length)+esc(x)+'</div>').join('')+'<div class="ln">&nbsp;'+'&nbsp;'.repeat(w-pz.r.length)+esc(pz.r)+'</div>';
     $('pg').innerHTML=pz.g.length?'Given: '+pz.g.map(([c,d])=>'<b>'+esc(c)+' = '+(d|0)+'</b>').join(' · '):'';
@@ -320,7 +320,7 @@ function overflow(){
     startTimer(T_CRYPT[lv-1]);
   }else{
     tq=kind==='trivia'?pickTrivia(lv):makePrimeQ(lv);pz=null;
-    $('pintro').innerHTML='Answer this level <b>'+lv+'</b> question to pop the 5 top balls and keep playing. One try only!';
+    $('pintro').innerHTML='Answer this level <b>'+lv+'</b> question to pop the 5 smallest balls and keep playing. One try only!';
     $('tcat').textContent=tq.c==='math'?'Math':CATS[tq.c];$('tq').textContent=tq.q;
     $('topts').innerHTML=tq.opts.map((o,i)=>'<button data-o="'+i+'">'+esc(o.t)+'</button>').join('');
     $('cwrap').style.display='none';$('twrap').style.display='';$('pchk').style.display='none';
@@ -377,7 +377,7 @@ function success(){
 }
 function revive(){
   $('pno').style.display='';
-  const balls=Composite.allBodies(engine.world).filter(b=>b.tier!==undefined).sort((a,b)=>(a.position.y-R[a.tier])-(b.position.y-R[b.tier]));
+  const balls=Composite.allBodies(engine.world).filter(b=>b.tier!==undefined).sort((a,b)=>a.tier-b.tier||(a.position.y-R[a.tier])-(b.position.y-R[b.tier]));
   balls.slice(0,5).forEach((b,i)=>{b.gone=true;Composite.remove(engine.world,b);burst(b.tier,b.position.x,b.position.y,false);setTimeout(()=>popSnd(b.tier),i*90)});
   const now=performance.now();for(const b of balls.slice(5))b.born=now;
   lvlSnd();over=false;canDrop=true;
