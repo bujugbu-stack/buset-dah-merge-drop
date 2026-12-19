@@ -276,7 +276,19 @@ function end(){
 /* ---------- second chance: cryptarithm or trivia ---------- */
 puzzles=PUZ;
 trivia=TRI;
-const T_TRIVIA=[8,10,12,15,18,20],T_CRYPT=[30,45,60,90,120,150],CATS={geo:'Geography',his:'History',film:'Film'};
+const T_TRIVIA=[8,10,12,15,18,20],T_CRYPT=[30,45,60,90,120,150],T_PRIME=[8,12,20,30,45,60],CATS={geo:'Geography',his:'History',film:'Film'};
+/* prime question: exactly one prime among 4; wrong options get harder each level (no obvious factors) */
+const isPrime=n=>{if(n<2)return false;if(n%2===0)return n===2;for(let d=3;d*d<=n;d+=2)if(n%d===0)return false;return true};
+const PRIME_LV=[[2,30,[]],[10,100,[2]],[100,300,[2,5]],[300,1000,[2,3,5]],[1000,3000,[2,3,5,7]],[3000,10000,[2,3,5,7,11]]];
+function makePrimeQ(lv){
+  const [lo,hi,skip]=PRIME_LV[lv-1],r=()=>lo+Math.floor(Math.random()*(hi-lo+1));
+  let p;do p=r();while(!isPrime(p));
+  const set=new Set([p]);let g=0;
+  while(set.size<4&&g++<20000){const n=r();if(n<4||isPrime(n)||skip.some(d=>n%d===0))continue;set.add(n)}
+  const opts=[...set].map(n=>({t:String(n),ok:n===p}));
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+  return {c:'math',q:'Which one is a prime number?',opts,ans:String(p)};
+}
 const usedTq=new Set();
 function pickPuzzle(lv){
   const list=puzzles[lv-1];
@@ -292,10 +304,10 @@ function pickTrivia(lv){
   return {c,q:q[0],opts,ans:q[1]};
 }
 function overflow(){
-  if(!puzzles&&!trivia){end();return}
   over=true;tone(220,.3,.12,'triangle');
   const lv=Math.min(6,revives+1);
-  kind=!trivia?'crypt':!puzzles?'trivia':(Math.random()<.5?'crypt':'trivia');
+  const kinds=['prime'];if(puzzles)kinds.push('crypt');if(trivia)kinds.push('trivia');
+  kind=kinds[Math.floor(Math.random()*kinds.length)];
   $('pmsg').textContent='';$('pchk').disabled=false;$('pno').style.display='';
   if(kind==='crypt'){
     pz=pickPuzzle(lv);tries=3;tq=null;
@@ -307,12 +319,12 @@ function overflow(){
     $('cwrap').style.display='';$('twrap').style.display='none';$('pchk').style.display='';$('pchk').textContent='Check';
     startTimer(T_CRYPT[lv-1]);
   }else{
-    tq=pickTrivia(lv);pz=null;
+    tq=kind==='trivia'?pickTrivia(lv):makePrimeQ(lv);pz=null;
     $('pintro').innerHTML='Answer this level <b>'+lv+'</b> question to pop the 5 top balls and keep playing. One try only!';
-    $('tcat').textContent=CATS[tq.c];$('tq').textContent=tq.q;
+    $('tcat').textContent=tq.c==='math'?'Math':CATS[tq.c];$('tq').textContent=tq.q;
     $('topts').innerHTML=tq.opts.map((o,i)=>'<button data-o="'+i+'">'+esc(o.t)+'</button>').join('');
     $('cwrap').style.display='none';$('twrap').style.display='';$('pchk').style.display='none';
-    startTimer(T_TRIVIA[lv-1]);
+    startTimer((kind==='prime'?T_PRIME:T_TRIVIA)[lv-1]);
   }
   $('rev').classList.add('on');
 }
